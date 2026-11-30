@@ -16,7 +16,7 @@
  main .dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:12px;height:auto}
  main .dashboard>.panel{grid-column:auto;grid-row:auto;height:auto;min-height:0;max-height:none;overflow:auto;padding:14px}
  main #rent,main #history{grid-column:1/-1}
- #rentCards{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+ #rentCards{grid-template-columns:repeat(3,minmax(0,1fr));height:auto}
  #history #chart{min-height:170px}#history #chart svg{height:auto;max-height:none}
  .history-heading h2,.history-heading .chart-key{white-space:normal;flex-wrap:wrap}
  main #allocation{grid-template-columns:minmax(0,1fr);gap:10px}#allocation .ring{max-width:140px}
@@ -35,3 +35,17 @@
  main .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}
  .rentCard strong{font-size:24px}.panel h2{font-size:16px}nav a{font-size:14px}
 }
+
+/* Strategy: compact layout, keep all tools accessible. */
+#strategyDialog{width:min(1100px,96vw);max-height:94dvh;padding:clamp(10px,2vh,24px);overflow:auto}
+#strategyDialog[open]{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+#strategyDialog h2{grid-column:1/-1;grid-row:1;margin:0;padding-right:90px}
+#strategyDialog > button{grid-column:2;grid-row:1;justify-self:end;margin:0}
+#strategyDialog > label{grid-column:1;max-width:none;margin:0!important}
+#strategyDialog > label[for="strategyInflation"]{grid-row:2}
+#strategyDialog > label[for="strategyWanted"]{grid-row:3}
+#strategyDialog .strategy-layout{grid-column:2;grid-row:2/5;margin:0;min-height:0}
+#strategyDialog .strategy-pyramid{width:min(100%,calc(48dvh * 720 / 620));max-height:48dvh;height:auto}
+#strategyTools14{grid-column:1/-1;grid-row:5;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0}
+#strategyTools14 button{font-size:clamp(10px,1.5vh,14px);padding:5px;min-height:0;margin:0}
+@media(max-width:600px){#strategyDialog[open]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#strategyDialog .strategy-layout{grid-column:1/-1;grid-row:4}#strategyDialog > label[for="strategyWanted"]{grid-column:2;grid-row:2}#strategyDialog .strategy-pyramid{max-height:36dvh;width:min(100%,calc(36dvh * 720 / 620))}#strategyTools14{grid-template-columns:repeat(3,minmax(0,1fr))}}

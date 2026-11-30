@@ -7,6 +7,34 @@ function validate(x){
  if(!x.assets.every(a=>record(a)&&typeof a.name==='string'&&typeof a.type==='string'&&['value','cost'].every(k=>a[k]==null||(typeof a[k]==='number'&&Number.isFinite(a[k])))))throw Error('Placement invalide.');
  for(const k of ['income','tasks'])if(!x[k].every(record))throw Error('Liste invalide : '+k);
  if(x.rent!==undefined&&!record(x.rent))throw Error('Paramètres de rente invalides.');
+    // Vérifier les paramètres de stratégie lorsqu'ils existent.
+    if (x.strategy !== undefined) {
+        if (!record(x.strategy)) {
+            throw Error(
+                'Paramètres de stratégie invalides.'
+            );
+        }
+
+        const wanted = x.strategy.wanted;
+        if (wanted != null && (typeof wanted !== 'number' || !Number.isFinite(wanted) || wanted < 0)) {
+            throw Error('Rente souhaitée de stratégie invalide.');
+        }
+        const inflation = x.strategy.inflation;
+
+        if (
+            inflation !== undefined &&
+            inflation !== null &&
+            (
+                typeof inflation !== 'number' ||
+                !Number.isFinite(inflation) ||
+                inflation <= -100
+            )
+        ) {
+            throw Error(
+                "Taux d'inflation de stratégie invalide."
+            );
+        }
+    }
  if(x.v14!==undefined&&(!record(x.v14)||!record(x.v14.months)||!Array.isArray(x.v14.institutions)))throw Error('Historique ou établissements invalides.');
  if(x.v18!==undefined&&!record(x.v18))throw Error('Documents invalides.');
  if(x.v18?.documents!==undefined&&(!Array.isArray(x.v18.documents)||!x.v18.documents.every(d=>record(d)&&typeof d.name==='string'&&typeof d.content==='string'&&/^data:[^,]*;base64,[A-Za-z0-9+/]*={0,2}$/i.test(d.content)&&validPayload(d.content.split(',')[1]))))throw Error('Document joint invalide ou trop volumineux.');

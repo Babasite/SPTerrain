@@ -16,15 +16,88 @@ const reserve=globalThis.mpReserve17?.()??null;
 const rate=net>0&&c?Math.round(c.net*1200/net*100)/100:null;
 show('Simulateurs financiers',form(input('Capital (€)','capital','number',net)+input('Rendement annuel net (%)','rate','number',rate)+input('Inflation annuelle (%)','inflation','number',policy?.inflation)+input('Durée (années)','years','number',data.demo?.horizonAnnees??30)+input('Dépenses mensuelles (€)','expenses','number',v?.wanted)+input('Excédent liquide hors matelas et compte à terme (€)','reserve','number',reserve)+input('Écart de rendement des scénarios (points)','spread','number',2),'Calculer')+'<div id="result16"></div>');
 bind(v=>{const args=['capital','rate','inflation','years','expenses','reserve'].map(k=>num(v[k]));const margin=policy?.margin;if(!Number.isFinite(margin))return alert('Renseigner la marge annuelle dans les règles de préservation.');const p=finance15.projection(...args,margin);if(!p)return alert('Hypothèses invalides : réserve incluse dans le capital, durée en mois entiers.');const scenarios=pilotage22.scenarios(args,margin,num(v.spread));if(!scenarios||scenarios.some(x=>!x))return alert('Écart de scénarios invalide.');q('#result16').innerHTML=table(['Scénario','Capital nominal','Capital réel','Rente indicative'],scenarios.map((x,i)=>[['Défavorable','Intermédiaire','Favorable'][i],money(x.nominal),money(x.real),money(x.rent)]))+table(['Indicateur','Résultat'],[['Capital nominal après dépenses',money(p.nominal)],['Capital en euros constants',money(p.real)],['Rente mensuelle indicative (inflation + marge)',money(p.rent)],['Capital pour couvrir les dépenses (inflation + marge)',money(p.required)],['Autonomie indicative de la réserve',p.autonomy===null?'Pas de déficit initial':p.autonomy.toFixed(1)+' mois']])+`<p>Rendement constant supposé, dépenses indexées sur l’inflation, réserve incluse dans le capital. Marge : ${E(margin)} %. ${p.exhausted===null?'':'Capital insuffisant dès le mois '+p.exhausted+'.'} L’autonomie suppose un déficit mensuel initial constant. Le rendement prérempli annualise les revenus du mois : hypothèse modifiable, non garantie.</p>`;});}
-function rentSimulation(){const ui=globalThis.mpSection?.(null,'close16');const d=ui?.root||document.getElementById('workspace16');const q=x=>d.querySelector(x);const show=ui?.show||((title,body)=>{d.innerHTML=`<div class="v14head"><h2>${title}</h2><button id="close16">Fermer</button></div>${body}`;q('#close16').onclick=()=>d.close();if(!d.open)d.showModal()});const bind=fn=>q('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};
- const now=new Date(), m=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
- const v=data.v14?.months?.[m], policy=data.v14?.policy, c=v?finance15.calc(!v.closed?{...v,target:finance15.target(policy,m,data.v14?.flows)??v.target}:v):null;
- const net=finance15.totals(data).net;
- const target=v?.closed?v.target:(finance15.target(policy,m,data.v14?.flows)??v?.target);
- const rows=[['Patrimoine net',money(net)],['Capital de référence',money(policy?.reference)],['Capital à préserver',money(target)],['Inflation annuelle',policy?.inflation==null?'—':E(policy.inflation)+' %'],['Marge annuelle',policy?.margin==null?'—':E(policy.margin)+' %'],['Revenus nets du mois',money(c?.net)],['Salaire souhaité',money(v?.wanted)],['Salaire déjà prélevé',money(v?.withdrawn)],['Salaire disponible restant',money(c?.remaining)],['Revenus à réinvestir (théoriques)',money(c?.reinvest)],['Déficit après retrait',money(c?.afterDeficit)]];
- show('Simulateur de rente',table(['Indicateur','Résultat'],rows)+(!c?'<p>Renseigner les données du mois dans Ma rente patrimoniale.</p>':'')+'<button id="projection16">Simulateurs avancés</button>');
- if(ui)q('#projection16').remove();else q('#projection16').onclick=simulate;
-}
+    // Projection à partir des situations datées et des hypothèses des placements.
+    function rentSimulation() {
+        const history = globalThis.patrimoineHistory;
+        const engine = globalThis.mpPatrimonial;
+        const source = history.view(data);
+        const reference = history.reference(data);
+        const wanted = data.strategy?.wanted;
+        const missing = source.assets.filter(a => a.value !== 0 && (!Number.isFinite(a.estimatedNetRate) || a.estimatedNetRate < -100));
+        const complete = !!reference && Number.isFinite(getAnnualInflation()) && Number.isFinite(wanted) && wanted >= 0 && !missing.length && source.assets.every(a => Number.isFinite(a.value) && Number.isFinite(a.cost));
+        const reserve = engine.getPatrimonialSummary('Liquidités', source).target;
+        const grow = (assets) => assets.map(a => ({...a,
+            value:a.value === 0 ? 0 : a.value * Math.pow(1+a.estimatedNetRate/100,1/12),
+            cost:a.type === 'Liquidités' ? a.cost : a.cost * Math.pow(1+getAnnualInflation()/100,1/12)
+        }));
+        const project = amount => {
+            let assets = source.assets, shortfall = 0;
+            const values = Array.from({length:13}, (_,month) => {
+                if(month && !complete) return null;
+                if(month) {
+                    assets = grow(assets);
+                    let remaining = amount;
+                    const take = (eligible, requested) => {
+                        const total = eligible.reduce((sum,a)=>sum+Math.max(0,a.value),0);
+                        const paid = Math.min(requested,total);
+                        if(total>0) eligible.forEach(a=>{a.value=Math.max(0,a.value-paid*Math.max(0,a.value)/total)});
+                        return paid;
+                    };
+                    const cash = assets.filter(a=>a.type==='Liquidités');
+                    const excess = Math.max(0,cash.reduce((sum,a)=>sum+a.value,0)-reserve);
+                    remaining -= take(cash,Math.min(remaining,excess));
+                    remaining -= take(assets.filter(a=>a.type!=='Liquidités'),remaining);
+                    shortfall += Math.max(0,remaining);
+                }
+                return engine.getAvailableRent({...source,assets}).total;
+            });
+            return {values,shortfall};
+        };
+        const without = project(0), withRent = project(wanted);
+        const shortfall = withRent.shortfall;
+        const initial = without.values[0];
+        const feasible = p => Number.isFinite(p.values[12]) && p.values[12]>=initial && p.shortfall<0.000001;
+        let advised = null;
+        if(complete && Number.isFinite(initial) && feasible(without)) {
+            let lo=0, hi=Math.max(1,source.assets.reduce((sum,a)=>sum+Math.max(0,a.value),0));
+            for(let i=0;i<60 && feasible(project(hi));i++) hi*=2;
+            if(!feasible(project(hi))) {
+                for(let i=0;i<70;i++) {
+                    const mid=(lo+hi)/2;
+                    if(feasible(project(mid))) lo=mid; else hi=mid;
+                }
+                advised=Math.floor(lo*100)/100;
+            }
+        }
+        const recommended = advised===null?null:project(advised);
+        const points = without.values.map((rent,month)=>({month,rent,withdrawn:withRent.values[month],recommended:recommended?.values[month]??null}));
+        const advisedLabel = advised===null?'Rente max conseillée : indisponible':`Rente max conseillée : ${advised.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €/mois`;
+        const series = [['rent','Sans retrait mensuel',''],['withdrawn',Number.isFinite(wanted)?`Avec retrait mensuel de ${money(wanted)}`:'Avec retrait mensuel','8 5']];
+        if(recommended) series.push(['recommended',advisedLabel,'12 4 2 4']);
+        const values = points.flatMap(p=>series.map(([k])=>p[k])).filter(Number.isFinite);
+        const low=Math.min(0,...values), high=Math.max(1,...values), span=high-low;
+        const min=low-span*.08, max=high+span*.08;
+        const x=m=>105+m*78, y=v=>25+(max-v)/(max-min)*315;
+        const grid=Array.from({length:6},(_,i)=>{const v=min+(max-min)*i/5;return `<line x1="105" x2="1041" y1="${y(v)}" y2="${y(v)}" stroke="#344354"/><text x="96" y="${y(v)+5}" text-anchor="end">${E(money(v))}</text>`}).join('');
+        const labels=points.map(p=>`<text x="${x(p.month)}" y="365" text-anchor="middle">M+${p.month}</text>`).join('');
+        const color=v=>v>0?'#42dda0':v<0?'#ff626d':'#ffffff';
+        const zero=`<line x1="105" x2="1041" y1="${y(0)}" y2="${y(0)}" stroke="#a0aab8" stroke-width="1.5"/>`;
+        const lines=series.map(([k,label,dash])=>{
+            const rows=points.filter(p=>Number.isFinite(p[k]));
+            const seriesColor=v=>k==='recommended'?'#60a5fa':color(v);
+            const segment=(xa,va,xb,vb)=>`<line x1="${xa}" y1="${y(va)}" x2="${xb}" y2="${y(vb)}" stroke="${seriesColor((va+vb)/2)}" stroke-width="3" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+            const paths=rows.slice(1).map((b,i)=>{
+                const a=rows[i], va=a[k], vb=b[k], xa=x(a.month), xb=x(b.month);
+                if(va*vb<0){const cross=xa+(xb-xa)*(-va)/(vb-va);return segment(xa,va,cross,0)+segment(cross,0,xb,vb);}
+                return segment(xa,va,xb,vb);
+            }).join('');
+            return paths+rows.map(p=>`<circle cx="${x(p.month)}" cy="${y(p[k])}" r="4" fill="${seriesColor(p[k])}"><title>${E(label)} · M+${p.month} : ${E(money(p[k]))}</title></circle>`).join('');
+        }).join('');
+        const legend=series.map(([k,label,dash])=>{const v=points[12][k];return `<span style="color:${k==='recommended'?'#60a5fa':Number.isFinite(v)?color(v):'#a0aab8'}">${dash?'┄┄':'━━'} ${E(label)}</span>`}).join('');
+        const date=reference?reference.split('-').reverse().join('/'):'non renseignée';
+        const notice=complete?`Hypothèses constantes, gains capitalisés, sans apport. Retrait en fin de chaque mois : ${money(wanted)} (soit ${money(wanted*12)} sur 12 mois). Matelas protégé ; capital de référence conservé. Projection non garantie.${shortfall>0.005?' Retraits non couverts : '+money(shortfall)+'.':''}`:missing.length?`Projection indisponible : rendement à renseigner dans les fiches (${missing.length} placement(s)).`:'Projection indisponible : vérifier les données et la stratégie.';
+        show('Simulateur de future rente', `<div class="rent-projection"><p>Départ : ${E(date)} · Projection sur 12 mois</p><p><strong>${E(advisedLabel)}</strong></p><div class="projection-legend">${legend}</div><svg viewBox="0 0 1080 380" role="img" aria-label="Impact du retrait mensuel envisagé sur ma rente disponible sur douze mois" fill="currentColor" font-size="13">${grid}${zero}${labels}${lines}</svg><small>${E(notice)} ${E(advised===null?'Aucun retrait constant préservant la réserve initiale calculable avec ces hypothèses.':'Rente conseillée arrondie au centime inférieur, visant la réserve initiale à M+12 en euros courants.')}</small></div>`);
+    }
 function bilan(){const ui=globalThis.mpSection?.(null,'close16');const d=ui?.root||document.getElementById('workspace16');const q=x=>d.querySelector(x);const show=ui?.show||((title,body)=>{d.innerHTML=`<div class="v14head"><h2>${title}</h2><button id="close16">Fermer</button></div>${body}`;q('#close16').onclick=()=>d.close();if(!d.open)d.showModal()});const bind=fn=>q('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};
  const b=finance15.bilan(data), m=b.month, v=data.v14?.months?.[m], c=v?finance15.calc(v):null;
  const pct=x=>Number.isFinite(x)?E(x.toFixed(2).replace('.',','))+' %':'—';
