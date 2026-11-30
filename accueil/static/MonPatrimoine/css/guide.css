@@ -1,0 +1,109 @@
+/* ==================================================
+   GUIDE D'UTILISATION — MON PATRIMOINE
+   ================================================== */
+
+:root {
+    color-scheme: dark;
+    --bg: #0b111b;
+    --panel: #141e2c;
+    --border: #293749;
+    --muted: #9daec3;
+    --green: #42dda0;
+    --blue: #488fff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: #edf3fa;
+    font: 15px system-ui, sans-serif;
+    min-height: 100vh;
+}
+
+/* En-tête du guide */
+
+header {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 20px;
+}
+
+header button {
+    background: #244a79;
+    color: white;
+    border: 1px solid #41618a;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+}
+
+header button:hover {
+    background: #35639b;
+}
+
+/* Contenu du guide */
+
+main {
+    max-width: 1100px;
+    margin: 25px auto;
+}
+
+section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+/* Titres et textes */
+
+h2 {
+    font-size: 18px;
+    margin: 0 0 18px;
+}
+
+h3 {
+    font-size: 16px;
+    color: var(--green);
+}
+
+p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+/* Adaptation aux petits écrans */
+
+@media (max-width: 1150px) {
+    header,
+    main {
+        margin: 20px;
+    }
+}
+/* Intitulés des deux rentes */
+.rente-label {
+    color: var(--blue);
+    font-weight: bold;
+}

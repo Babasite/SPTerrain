@@ -2388,7 +2388,7 @@ aside nav {
     font-size: 36px;
     font-weight: 700;
     text-align: center;
-    margin-top: 20px;
+    margin-top: 5px;
 }
 
 #objectiveYears {
@@ -2405,7 +2405,7 @@ aside nav {
     justify-content: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 5px;
+    margin-top: 15px;
 }
 
 .objectiveActions button {
@@ -2430,4 +2430,11 @@ aside nav {
 
 .objectiveActions button[hidden] {
     display: none;
+}
+/* Intitulés des deux rentes */
+#rent h2 .rente-i-label,
+#lifeObjective .rente-i-label {
+    color: var(--blue);
+    margin-left: 0;
+    font-weight: bold;
 }

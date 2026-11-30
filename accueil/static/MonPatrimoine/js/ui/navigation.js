@@ -258,6 +258,25 @@
       if (groups[label]) openGroup(label);
       else launch(key);
     };
-    nav.append(a);
+        nav.append(a);
   }
+
+  // Guide d'utilisation
+  const guideLink = document.createElement("a");
+  guideLink.href = "guide.html";
+  guideLink.target = "_blank";
+  guideLink.rel = "noopener noreferrer";
+
+  guideLink.innerHTML = `
+    <svg class="ui-icon" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5"/>
+      <path d="M12 8h.01"/>
+    </svg>
+    Guide d'utilisation
+  `;
+
+  nav.append(guideLink);
 })();
