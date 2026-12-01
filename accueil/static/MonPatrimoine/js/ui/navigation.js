@@ -15,7 +15,7 @@
     ["Cryptomonnaies", "Cryptomonnaies"],
     ["Actifs alternatifs", "Actifs alternatifs"],
     ["Simulateur de future rente", "Simulateur de rente"],
-    ["Ma rente disponible", "Ma rente patrimoniale"],
+    ["Excédent disponible / Rente i", "Ma rente patrimoniale"],
     ["Sauvegarder / Restaurer", "Sauvegarder / Restaurer"],
   ];
   const strategy = [

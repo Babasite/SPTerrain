@@ -223,7 +223,7 @@
         color: "#75aaff",
         dash: "7 4",
       },
-      { key: "salary", name: "Salaire disponible", color: "#42dda0", dash: "" },
+      { key: "salary", name: "Excédent disponible", color: "#42dda0", dash: "" },
     ];
     const signed = (v) => (v > 0 ? "+" : "") + eur(v);
     const color = (v) => (v < 0 ? "#ff7777" : v > 0 ? "#42dda0" : "#f1f5f9");
@@ -386,9 +386,10 @@
       )
       .join("");
     $("rentCards").innerHTML = [
-      ["Salaire disponible", "coins", "#42dda0"],
+      ["Excédent disponible", "coins", "#42dda0"],
       ["Capital à préserver", "shield", "#488fff"],
       ["Réinvestir ou compenser", "coins", "#ffbd55"],
+      ["Rente i ", "coins", "#C084FC"],
     ]
       .map(
         ([n, i, c]) =>
@@ -420,6 +421,25 @@
       adjustment < 0 ? "#ff7777" : adjustment > 0 ? "#42dda0" : "inherit";
     merged.lastElementChild.textContent =
       "Écarts aux objectifs − rente souhaitée";
+      const advisedRent = root.mpCalculateAdvisedRent?.();
+const monthlyCard = cards[3];
+const monthlyAmount = monthlyCard.querySelector("strong");
+
+monthlyAmount.textContent = valid(advisedRent)
+  ? Math.floor(advisedRent).toLocaleString("fr-FR") + " €/mois"
+  : "—";
+
+monthlyAmount.style.color = !valid(advisedRent)
+  ? "inherit"
+  : advisedRent > 0
+    ? "#9622d4"
+    : "#ff7777";
+
+monthlyCard.lastElementChild.textContent = !valid(advisedRent)
+  ? "Projection indisponible"
+  : advisedRent === 0 && availableRent <= 0
+    ? "Suspendue · capital à reconstituer"
+    : "Maximum estimé sur 12 mois";
     $("rent").dataset.state = !valid(availableRent)
       ? "empty"
       : availableRent < 0

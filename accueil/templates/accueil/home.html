@@ -280,6 +280,12 @@
     text-align: center;
     z-index: 2;
 }
+/* Masquer la présentation sur téléphone en mode paysage */
+@media screen and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .presentation-spt {
+        display: none;
+    }
+}
 </style>
 {% endblock %}
 
@@ -293,7 +299,9 @@
     <p class="presentation-spt">
     Un site indépendant qui met mes compétences en santé, information et numérique à votre service.
 <br>
- J'explore également le développement full-stack et l'intelligence artificielle pour enrichir mes projets et développer de nouveaux outils.
+ J'explore également le développement full-stack et l'intelligence artificielle pour 
+ enrichir mes projets et développer de nouveaux outils.<br>
+ <a href="/static/MonPatrimoine/index.html">En ce moment ! ☺️</a>
     </p>
 <div class="vitrine__cadre" id="vitrine-vivante">
 
