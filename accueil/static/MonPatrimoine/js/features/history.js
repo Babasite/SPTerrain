@@ -331,26 +331,29 @@
         !isNaN(birth.getTime()) &&
         birth <= today
       ) {
-        let age = today.getFullYear() - birth.getFullYear();
+        let ageMonths =
+  (today.getFullYear() - birth.getFullYear()) * 12 +
+  today.getMonth() - birth.getMonth();
 
-        if (
-          today.getMonth() < birth.getMonth() ||
-          (today.getMonth() === birth.getMonth() &&
-            today.getDate() < birth.getDate())
-        ) {
-          age--;
-        }
+if (today.getDate() < birth.getDate()) {
+  ageMonths--;
+}
 
-        const years = Math.max(0, (objective.lifeAge ?? 101) - age);
+const months = Math.max(
+  0,
+  (objective.lifeAge ?? 101) * 12 - ageMonths
+);
 
-        objectiveYears.textContent = `${years} ans`;
+const years = Math.floor(months / 12);
 
-                const objectiveNet = objectiveSimulatedNet ?? totals.net;
+objectiveYears.textContent = `${years} ans`;
 
-        if (years > 0 && Number.isFinite(objectiveNet)) {
-          objectiveMonthly.textContent =
-            eur(Math.max(0, objectiveNet) / years / 12) + "/mois";
-        }
+const objectiveNet = objectiveSimulatedNet ?? totals.net;
+
+if (months > 0 && Number.isFinite(objectiveNet)) {
+  objectiveMonthly.textContent =
+    eur(Math.max(0, objectiveNet) / months) + "/mois";
+}
       }
     }
     const dateLabel = $("rentReference"),
@@ -389,7 +392,18 @@
       ["Excédent disponible", "coins", "#42dda0"],
       ["Capital à préserver", "shield", "#488fff"],
       ["Réinvestir ou compenser", "coins", "#ffbd55"],
-      ["Rente i ", "coins", "#C084FC"],
+      [`Rente i
+    <span class="rente-tooltip" tabindex="0"
+          aria-label="Explication de la rente i">ⓘ
+        <span class="rente-tooltip-text">
+            Rente « intelligente » : voici le salaire
+            que l'on peut se verser <u>ce mois-ci</u>
+            raisonnablement ! 🥳
+            (Attention, anticipez que le mois prochain,
+            la rente peut tomber à 0 si les prévisions
+            sont sombres. 🤷‍♂️)
+        </span>
+    </span>`, "coins", "#C084FC"],
     ]
       .map(
         ([n, i, c]) =>

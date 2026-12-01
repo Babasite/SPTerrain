@@ -447,7 +447,17 @@
     ];
     show(
       "Inventaire du patrimoine",
-      `<button id="add14">+ Ajouter un placement</button><div class="inventory13filters"><label>Rechercher<input id="search13" placeholder="Nom, établissement, référence"></label><label>Catégorie<select id="category13"><option value="">Toutes</option>${types.map((t) => `<option>${esc(t)}</option>`).join("")}</select></label><label>Établissement<select id="institution13"><option value="">Tous</option>${s.institutions.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label><label>État<select id="status19"><option value="">Tous</option><option>À jour</option><option>À actualiser</option><option>Manquant</option></select></label></div><p id="total13"></p><p>Poids sur tous les actifs valorisés, avant dettes. Revenus bruts du mois issus de la rentabilité cumulée ; — signifie non renseigné.</p><div class="inventory19scroll"><table><thead><tr>${cols.map(([k, l]) => `<th><button type="button" data-sort="${k}">${l}</button></th>`).join("")}<th>Actions / accès</th></tr></thead><tbody id="rows13"></tbody></table></div><section id="edit19"></section>`,
+      `
+      <button id="add14">+ Ajouter un placement</button>
+<form id="debtForm">
+  <label>Capital restant dû (€)
+    <input id="debtInventory" type="number" min="0"
+      step="0.01" required value="${data.debt ?? ""}"
+      placeholder="0 si aucune dette">
+  </label>
+  <button type="submit">Enregistrer</button>
+</form>
+      <div class="inventory13filters"><label>Rechercher<input id="search13" placeholder="Nom, établissement, référence"></label><label>Catégorie<select id="category13"><option value="">Toutes</option>${types.map((t) => `<option>${esc(t)}</option>`).join("")}</select></label><label>Établissement<select id="institution13"><option value="">Tous</option>${s.institutions.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label><label>État<select id="status19"><option value="">Tous</option><option>À jour</option><option>À actualiser</option><option>Manquant</option></select></label></div><p id="total13"></p><p>Poids sur tous les actifs valorisés, avant dettes. Revenus bruts du mois issus de la rentabilité cumulée ; — signifie non renseigné.</p><div class="inventory19scroll"><table><thead><tr>${cols.map(([k, l]) => `<th><button type="button" data-sort="${k}">${l}</button></th>`).join("")}<th>Actions / accès</th></tr></thead><tbody id="rows13"></tbody></table></div><section id="edit19"></section>`,
     );
     let sort = "value",
       dir = -1;
@@ -528,6 +538,15 @@
       });
     }
     q("#add14").onclick = () => editAsset(-1, undefined, true);
+    q("#debtForm").onsubmit = (e) => {
+  e.preventDefault();
+  const debt = q("#debtInventory").valueAsNumber;
+
+  if (!Number.isFinite(debt) || debt < 0) return;
+
+  data.debt = debt;
+  persist();
+};
     q("#search13").oninput = refresh;
     for (const sel of ["#category13", "#institution13", "#status19"])
       q(sel).onchange = refresh;

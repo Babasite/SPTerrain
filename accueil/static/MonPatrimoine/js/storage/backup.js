@@ -7,6 +7,17 @@ function validate(x){
  if(!x.assets.every(a=>record(a)&&typeof a.name==='string'&&typeof a.type==='string'&&['value','cost'].every(k=>a[k]==null||(typeof a[k]==='number'&&Number.isFinite(a[k])))))throw Error('Placement invalide.');
  for(const k of ['income','tasks'])if(!x[k].every(record))throw Error('Liste invalide : '+k);
  if(x.rent!==undefined&&!record(x.rent))throw Error('Paramètres de rente invalides.');
+ if (
+    x.debt !== undefined &&
+    x.debt !== null &&
+    (
+        typeof x.debt !== 'number' ||
+        !Number.isFinite(x.debt) ||
+        x.debt < 0
+    )
+) {
+    throw Error('Montant des dettes invalide.');
+}
     // Vérifier les paramètres de stratégie lorsqu'ils existent.
     if (x.strategy !== undefined) {
         if (!record(x.strategy)) {

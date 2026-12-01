@@ -420,7 +420,8 @@
       p.shortfall < 0.000001;
     let advised = null;
 
-if (complete && Number.isFinite(initial) && initial <= 0) {
+if (complete && Number.isFinite(initial) &&
+    (initial <= 0 || (Number.isFinite(without.values[12]) && !feasible(without)))) {
   advised = 0;
 } else if (complete && Number.isFinite(initial) && feasible(without)) {
       let lo = 0,

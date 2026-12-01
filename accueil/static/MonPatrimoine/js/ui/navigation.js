@@ -263,6 +263,7 @@
 
   // Guide d'utilisation
   const guideLink = document.createElement("a");
+  guideLink.classList.add("guide-animation");
   guideLink.href = "guide.html";
   guideLink.target = "_blank";
   guideLink.rel = "noopener noreferrer";
