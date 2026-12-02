@@ -41,8 +41,9 @@ function syncReplacement34(owner, oldValue, newValue, fields, label, slot) {
 }
 const readNumber = (el) => (el.value.trim() === "" ? null : Number(el.value));
 const initial = {
+  pseudo: "",
   assets: [],
-  debt: null,
+  debt: 0,
   pea: null,
   history: [],
     goal: null,
@@ -75,6 +76,9 @@ data.lifeObjective = {
 if (demoMode && !data.lifeObjective.birth) {
   data.lifeObjective.birth = "1982-02-23";
 }
+// Rente souhaitée : 0 € par défaut.
+data.strategy ??= {};
+data.strategy.wanted ??= 0;
 
 const $ = (id) => document.getElementById(id),
   eur = (n) =>
@@ -193,7 +197,10 @@ $("export").onclick = () => {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = "patrimoine.json";
+  const pseudo = (data.pseudo || "").trim()
+  .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_") || "SansPseudo";
+const date = new Date().toLocaleDateString("sv-SE");
+a.download = `MonPatrimoine_${pseudo}_${date}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
@@ -402,29 +409,11 @@ function getAnnualInflation() {
 const strategy = document.createElement("dialog");
 strategy.id = "strategyDialog";
 strategy.innerHTML =
-  '<h2>Ma stratégie patrimoniale</h2><button type="button" id="closeStrategy">Fermer</button><label for="strategyInflation">Inflation annuelle actuelle (%)<input id="strategyInflation" type="number" step="any" placeholder="À renseigner"></label><label for="strategyWanted">Rente souhaitée (€)<input id="strategyWanted" type="number" min="0" step="any" placeholder="À renseigner"></label><div class="strategy-layout"><svg class="strategy-pyramid" viewBox="0 0 720 620" role="img" aria-label="Pyramide patrimoniale : 5 % actifs alternatifs, 5 % crypto, 80 % immobilier et bourse, 10 % sécurité"><defs><clipPath id="strategyTriangle"><path d="M360 10 L710 610 H10 Z"/></clipPath></defs><g clip-path="url(#strategyTriangle)"><rect width="720" height="198" fill="#24503f"/><rect y="198" width="720" height="116" fill="#33796b"/><rect y="314" width="720" height="174" fill="#bad9cb"/><rect y="488" width="720" height="132" fill="#e9ddbc"/><path d="M0 198H720 M0 314H720 M0 488H720" stroke="#f0f5f3" stroke-width="2.5"/></g><path d="M360 10 L710 610 H10 Z" fill="none" stroke="#f0f5f3" stroke-width="2.5"/><g text-anchor="middle" font-family="system-ui,sans-serif" fill="#fff"><text x="360" y="103" font-size="26" font-weight="700">5 %</text><text x="360" y="128" font-size="18" font-weight="600">Actifs</text><text x="360" y="150" font-size="18" font-weight="600">alternatifs</text><text x="360" y="178" font-size="14">Or · Argent · Private equity</text><text x="360" y="233" font-size="28" font-weight="700">5 %</text><text x="360" y="264" font-size="22" font-weight="600">Crypto</text><text x="360" y="289" font-size="16">BTC · ETH</text></g><g text-anchor="middle" font-family="system-ui,sans-serif" fill="#173b30"><text x="360" y="354" font-size="32" font-weight="700">80 %</text><path d="M360 370 V464" stroke="#789f90"/><text x="250" y="397" font-size="23" font-weight="700">Immobilier</text><text x="250" y="423" font-size="16">Résidence principale</text><text x="250" y="446" font-size="16">Locatif · SCPI</text><text x="470" y="397" font-size="23" font-weight="700">Bourse</text><text x="470" y="423" font-size="16">ETF · Actions</text><text x="470" y="446" font-size="16">PEA · CTO · AV</text><text x="360" y="530" font-size="32" font-weight="700">10 %</text><text x="360" y="562" font-size="24" font-weight="700">Matelas de sécurité</text><text x="360" y="588" font-size="17">Livret A · LDDS · LEP</text></g></svg></div>';
+  '<h2>Ma stratégie patrimoniale</h2><button type="button" id="closeStrategy">Fermer</button><label for="strategyInflation">Inflation annuelle actuelle (%)<input id="strategyInflation" type="number" step="any" placeholder="À renseigner"></label><div class="strategy-layout"><svg class="strategy-pyramid" viewBox="0 0 720 620" role="img" aria-label="Pyramide patrimoniale : 5 % actifs alternatifs, 5 % crypto, 80 % immobilier et bourse, 10 % sécurité"><defs><clipPath id="strategyTriangle"><path d="M360 10 L710 610 H10 Z"/></clipPath></defs><g clip-path="url(#strategyTriangle)"><rect width="720" height="198" fill="#24503f"/><rect y="198" width="720" height="116" fill="#33796b"/><rect y="314" width="720" height="174" fill="#bad9cb"/><rect y="488" width="720" height="132" fill="#e9ddbc"/><path d="M0 198H720 M0 314H720 M0 488H720" stroke="#f0f5f3" stroke-width="2.5"/></g><path d="M360 10 L710 610 H10 Z" fill="none" stroke="#f0f5f3" stroke-width="2.5"/><g text-anchor="middle" font-family="system-ui,sans-serif" fill="#fff"><text x="360" y="103" font-size="26" font-weight="700">5 %</text><text x="360" y="128" font-size="18" font-weight="600">Actifs</text><text x="360" y="150" font-size="18" font-weight="600">alternatifs</text><text x="360" y="178" font-size="14">Or · Argent · Private equity</text><text x="360" y="233" font-size="28" font-weight="700">5 %</text><text x="360" y="264" font-size="22" font-weight="600">Crypto</text><text x="360" y="289" font-size="16">BTC · ETH</text></g><g text-anchor="middle" font-family="system-ui,sans-serif" fill="#173b30"><text x="360" y="354" font-size="32" font-weight="700">80 %</text><path d="M360 370 V464" stroke="#789f90"/><text x="250" y="397" font-size="23" font-weight="700">Immobilier</text><text x="250" y="423" font-size="16">Résidence principale</text><text x="250" y="446" font-size="16">Locatif · SCPI</text><text x="470" y="397" font-size="23" font-weight="700">Bourse</text><text x="470" y="423" font-size="16">ETF · Actions</text><text x="470" y="446" font-size="16">PEA · CTO · AV</text><text x="360" y="530" font-size="32" font-weight="700">10 %</text><text x="360" y="562" font-size="24" font-weight="700">Matelas de sécurité</text><text x="360" y="588" font-size="17">Livret A · LDDS · LEP</text></g></svg></div>';
 document.body.append(strategy);
 const strategyInflationInput = strategy.querySelector("#strategyInflation");
 
-const strategyWantedInput = strategy.querySelector("#strategyWanted");
-strategyWantedInput.addEventListener("change", () => {
-  const wanted =
-    strategyWantedInput.value.trim() === ""
-      ? null
-      : strategyWantedInput.valueAsNumber;
-  if (
-    strategyWantedInput.validity.badInput ||
-    (wanted !== null && (!Number.isFinite(wanted) || wanted < 0))
-  ) {
-    alert("Renseigner une rente souhaitée positive ou nulle.");
-    strategyWantedInput.value = data.strategy?.wanted ?? "";
-    return;
-  }
-  data.strategy ??= {};
-  data.strategy.wanted = wanted;
-  save();
-  render();
-});
+
 const closeStrategyButton = strategy.querySelector("#closeStrategy");
 
 // Fermer la rubrique Stratégie.
@@ -470,7 +459,6 @@ link.onclick = (e) => {
   // Récupérer le taux enregistré, sans valeur par défaut.
   strategyInflationInput.value = getAnnualInflation() ?? "";
 
-  strategyWantedInput.value = data.strategy?.wanted ?? "";
   strategy.showModal();
 };
 document.querySelector("nav").children[0].after(link);

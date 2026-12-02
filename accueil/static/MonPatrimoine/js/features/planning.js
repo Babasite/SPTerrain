@@ -343,7 +343,7 @@
     const engine = globalThis.mpPatrimonial;
     const source = history.view(data);
     const reference = history.reference(data);
-    const wanted = data.strategy?.wanted;
+        const wanted = data.strategy?.wanted ?? 0;
     const missing = source.assets.filter(
       (a) =>
         a.value !== 0 &&
@@ -477,19 +477,21 @@ if (complete && Number.isFinite(initial) &&
       withdrawn: withRent.values[month],
       recommended: recommended?.values[month] ?? null,
     }));
-    const advisedLabel =
-  advised === null
-    ? "Rente max conseillée : indisponible"
-    : initial <= 0
-      ? "Rente suspendue : 0 €/mois (capital à reconstituer)"
-      : `Rente max conseillée : ${advised.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/mois`;
+        const advisedLabel =
+      advised === null
+        ? "Rente i : indisponible"
+        : initial <= 0
+          ? "Rente i : 0 €/mois (capital à reconstituer)"
+          : `Rente i : ${advised.toLocaleString("fr-FR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            })} €/mois`;
+
     const series = [
       ["rent", "Sans retrait mensuel", ""],
       [
         "withdrawn",
-        Number.isFinite(wanted)
-          ? `Avec retrait mensuel de ${money(wanted)}`
-          : "Avec retrait mensuel",
+        `Rente souhaitée : ${money(wanted)}/mois`,
         "8 5",
       ],
     ];
@@ -558,14 +560,55 @@ if (complete && Number.isFinite(initial) &&
       ? reference.split("-").reverse().join("/")
       : "non renseignée";
     const notice = complete
-      ? `Hypothèses constantes, gains capitalisés, sans apport. Retrait en fin de chaque mois : ${money(wanted)} (soit ${money(wanted * 12)} sur 12 mois). Objectifs : protection du matelas de sécurité et préservation du capital de référence. Projection non garantie.${shortfall > 0.005 ? " Retraits non couverts : " + money(shortfall) + "." : ""}`
+            ? `Hypothèses constantes, gains capitalisés, sans apport. Rente souhaitée : ${money(wanted)}/mois (soit ${money(wanted * 12)} sur 12 mois). Objectifs : protection du matelas de sécurité et préservation du capital de référence. Projection non garantie.${shortfall > 0.005 ? " Retraits non couverts : " + money(shortfall) + "." : ""}`
       : missing.length
         ? `Projection indisponible : rendement à renseigner dans les fiches (${missing.length} placement(s)).`
         : "Projection indisponible : vérifier les données et la stratégie.";
+        const graph = `<p>Départ : ${E(date)} · Projection sur 12 mois</p>
+      <p><strong>${E(advisedLabel)}</strong></p>
+      <div class="projection-legend">${legend}</div>
+      <svg viewBox="0 0 1080 380" role="img"
+        aria-label="Impact du retrait mensuel envisagé sur ma rente disponible sur douze mois"
+        fill="currentColor" font-size="13">
+        ${grid}${zero}${labels}${lines}
+      </svg>
+      <small>${E(notice)} ${E(
+        advised === null
+          ? "Aucun retrait constant préservant la réserve initiale calculable avec ces hypothèses."
+          : "Rente i arrondie au centime inférieur, visant la réserve initiale à M+12 en euros courants."
+      )}</small>`;
+
+    const existing = q("#rentSimulationGraph");
+
+    if (existing && d.open) {
+      existing.innerHTML = graph;
+      return;
+    }
+
     show(
       "Simulateur de future rente",
-      `<div class="rent-projection"><p>Départ : ${E(date)} · Projection sur 12 mois</p><p><strong>${E(advisedLabel)}</strong></p><div class="projection-legend">${legend}</div><svg viewBox="0 0 1080 380" role="img" aria-label="Impact du retrait mensuel envisagé sur ma rente disponible sur douze mois" fill="currentColor" font-size="13">${grid}${zero}${labels}${lines}</svg><small>${E(notice)} ${E(advised === null ? "Aucun retrait constant préservant la réserve initiale calculable avec ces hypothèses." : "Rente conseillée arrondie au centime inférieur, visant la réserve initiale à M+12 en euros courants.")}</small></div>`,
+      `<div class="rent-projection">
+        <label>Rente souhaitée (€/mois)
+          <input id="simulationWanted" type="number"
+            min="0" step="0.01" value="${E(wanted)}">
+        </label>
+        <div id="rentSimulationGraph">${graph}</div>
+      </div>`,
     );
+
+    q("#simulationWanted").oninput = (e) => {
+      const value = e.target.value === ""
+        ? 0
+        : e.target.valueAsNumber;
+
+      if (!Number.isFinite(value) || value < 0) return;
+
+      data.strategy ??= {};
+      data.strategy.wanted = value;
+
+      saveAll();
+      rentSimulation();
+    };
   }
   function bilan() {
     const ui = globalThis.mpSection?.(null, "close16");

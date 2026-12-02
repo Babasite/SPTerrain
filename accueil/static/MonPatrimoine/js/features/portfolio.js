@@ -26,7 +26,36 @@
   const dialog = document.createElement("dialog");
   dialog.id = "workspace14";
   document.body.append(dialog);
+    let tutorialCleanup = null;
+
+  function clearTutorialHighlight() {
+    tutorialCleanup?.();
+    tutorialCleanup = null;
+  }
+
+  function highlightTutorial(root, fields, blocks = []) {
+    clearTutorialHighlight();
+
+    tutorialCleanup =
+      globalThis.mpTutorialHighlight?.(
+        root,
+        fields,
+        blocks
+      ) ?? null;
+  }
+
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) clearTutorialHighlight();
+  });
+  dialog.addEventListener("close", () => {
+  if (!dialog.open) {
+    globalThis.mpOnboardingContinue = null;
+    globalThis.mpOnboardingBack = null;
+    globalThis.mpOnboardingPhase = null;
+  }
+});
   function show(title, body) {
+        clearTutorialHighlight();
     dialog.innerHTML = `<div class="v14head"><h2>${title}</h2><button id="v14close">Fermer</button></div>${body}`;
     if (!dialog.open) dialog.showModal();
     dialog.querySelector("#v14close").onclick = () => dialog.close();
@@ -346,35 +375,98 @@
 
     return `${objectiveHtml}${gapHtml}`;
   }
-  function editReserve16() {
-    const cfg = data.reserveGoals16 || {};
-    show(
-      "Objectif du matelas de sécurité",
-      form(
+ function editReserve16() {
+  const cfg = data.reserveGoals16 || {};
+
+  show(
+    "Objectif du matelas de sécurité",
+    form(
+      field(
+        "Réserve de sécurité (€)",
+        "security",
+        cfg.security ?? 20000,
+        "number",
+      ) +
         field(
-          "Réserve de sécurité (€)",
-          "security",
-          cfg.security ?? 20000,
+          "Plaisir et projets (€)",
+          "pleasure",
+          cfg.pleasure ?? 15000,
           "number",
-        ) +
-          field(
-            "Plaisir et projets (€)",
-            "pleasure",
-            cfg.pleasure ?? 15000,
-            "number",
-          ),
-      ),
+        ),
+    ),
+  );
+
+  if (globalThis.mpOnboardingPhase === "rentReserve") {
+    q("#v14close").textContent = "Retour";
+        const reserveForm = q("#v14form");
+
+    const fields = [
+      [
+        reserveForm.elements.security,
+        () =>
+          valid(reserveForm.elements.security.valueAsNumber) &&
+          reserveForm.elements.security.valueAsNumber >= 0
+      ],
+      [
+        reserveForm.elements.pleasure,
+        () =>
+          valid(reserveForm.elements.pleasure.valueAsNumber) &&
+          reserveForm.elements.pleasure.valueAsNumber >= 0
+      ]
+    ];
+
+    highlightTutorial(
+      reserveForm,
+      fields,
+      [
+        [
+          reserveForm,
+          () => fields.every(([, validate]) => validate())
+        ]
+      ]
     );
-    bind((v) => {
-      if (
-        [v.security, v.pleasure].some((x) => x === "" || !valid(+x) || +x < 0)
-      )
-        return alert("Renseigner deux montants positifs ou nuls.");
-      data.reserveGoals16 = { security: +v.security, pleasure: +v.pleasure };
-      persist();
-      assets("Liquidités");
-    });
+
+    q("#v14close").onclick = () => {
+      const back = globalThis.mpOnboardingBack;
+
+      globalThis.mpOnboardingContinue = null;
+      globalThis.mpOnboardingBack = null;
+      globalThis.mpOnboardingPhase = null;
+
+      dialog.close();
+      back?.();
+    };
   }
+
+  bind((v) => {
+    if (
+      [v.security, v.pleasure].some(
+        (x) => x === "" || !valid(+x) || +x < 0
+      )
+    )
+      return alert("Renseigner deux montants positifs ou nuls.");
+
+    data.reserveGoals16 = {
+      security: +v.security,
+      pleasure: +v.pleasure
+    };
+
+    persist();
+
+    if (globalThis.mpOnboardingPhase === "rentReserve") {
+      const next = globalThis.mpOnboardingContinue;
+
+      globalThis.mpOnboardingContinue = null;
+      globalThis.mpOnboardingBack = null;
+      globalThis.mpOnboardingPhase = null;
+
+      dialog.close();
+      next?.();
+    } else {
+      assets("Liquidités");
+    }
+  });
+}
   function income15(a) {
     const series =
       data.v22?.series?.filter((s) => a.id30 && s.assetId30 === a.id30) || [];
@@ -452,7 +544,7 @@
 <form id="debtForm">
   <label>Capital restant dû (€)
     <input id="debtInventory" type="number" min="0"
-      step="0.01" required value="${data.debt ?? ""}"
+      step="0.01" required value="${data.debt ?? 0}"
       placeholder="0 si aucune dette">
   </label>
   <button type="submit">Enregistrer</button>
@@ -537,7 +629,33 @@
         );
       });
     }
-    q("#add14").onclick = () => editAsset(-1, undefined, true);
+    if (typeof globalThis.mpOnboardingBack === "function") {
+  q("#v14close").textContent = "Retour";
+    const debtInput = q("#debtInventory");
+
+  const debtValid = () =>
+    valid(debtInput.valueAsNumber) &&
+    debtInput.valueAsNumber >= 0;
+
+  highlightTutorial(
+    q("#debtForm"),
+    [[debtInput, debtValid]],
+    [[q("#debtForm"), debtValid]]
+  );
+
+  q("#v14close").onclick = () => {
+    const back = globalThis.mpOnboardingBack;
+
+    globalThis.mpOnboardingContinue = null;
+    globalThis.mpOnboardingBack = null;
+    globalThis.mpOnboardingPhase = null;
+
+    dialog.close();
+    back();
+  };
+}
+
+q("#add14").onclick = () => editAsset(-1, undefined, true);
     q("#debtForm").onsubmit = (e) => {
   e.preventDefault();
   const debt = q("#debtInventory").valueAsNumber;
@@ -545,7 +663,18 @@
   if (!Number.isFinite(debt) || debt < 0) return;
 
   data.debt = debt;
-  persist();
+persist();
+
+if (typeof globalThis.mpOnboardingContinue === "function") {
+  const continuer = globalThis.mpOnboardingContinue;
+
+  globalThis.mpOnboardingContinue = null;
+  globalThis.mpOnboardingBack = null;
+  globalThis.mpOnboardingPhase = null;
+
+  dialog.close();
+  continuer();
+}
 };
     q("#search13").oninput = refresh;
     for (const sel of ["#category13", "#institution13", "#status19"])
@@ -611,6 +740,81 @@
         )
         .join("")}</div>`,
     );
+    if (typeof globalThis.mpOnboardingContinue === "function") {
+  q("#v14close").textContent = "Retour";
+    const phase = globalThis.mpOnboardingPhase;
+
+  if (
+    phase === "npdtAssets" ||
+    phase === "rentAssets"
+  ) {
+    dialog.querySelectorAll(".v14grid article").forEach((card) => {
+      const button = card.querySelector("[data-asset]");
+
+      if (!button) return;
+
+      const a = data.assets[Number(button.dataset.asset)];
+
+      if (!a) return;
+
+      const complete =
+        Boolean(a.name?.trim()) &&
+        valid(a.value) &&
+        a.value >= 0 &&
+        (
+          phase === "npdtAssets" ||
+          (
+            valid(a.cost) &&
+            a.cost >= 0 &&
+            (
+              a.value === 0 ||
+              (
+                valid(a.estimatedNetRate) &&
+                a.estimatedNetRate >= -100
+              )
+            ) &&
+            date89(a.updated)
+          )
+        );
+
+      card.classList.add(
+        "tutorial-block",
+        complete
+          ? "tutorial-complete"
+          : "tutorial-incomplete"
+      );
+    });
+  }
+
+  q("#v14close").onclick = () => {
+    const retour = globalThis.mpOnboardingBack;
+
+    globalThis.mpOnboardingContinue = null;
+    globalThis.mpOnboardingBack = null;
+    globalThis.mpOnboardingPhase = null;
+
+    dialog.close();
+    retour?.();
+  };
+
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.textContent = "Continuer le tutoriel";
+
+  button.onclick = () => {
+    const continuer = globalThis.mpOnboardingContinue;
+
+    globalThis.mpOnboardingContinue = null;
+    globalThis.mpOnboardingBack = null;
+    globalThis.mpOnboardingPhase = null;
+
+    dialog.close();
+    continuer?.();
+  };
+
+  dialog.append(button);
+}
     bind89(type);
     if (q("#reserveGoals16")) q("#reserveGoals16").onclick = editReserve16;
     q("#add14").onclick = () => editAsset(-1, type);
@@ -654,7 +858,7 @@
                 `<option value="${esc(x.id)}" ${a.institution === x.id ? "selected" : ""}>${esc(x.name)}</option>`,
             )
             .join("")}</select></label>` +
-          field("Valeur actuelle (€)", "value", a.value, "number") +
+          field("Valeur actuelle (€)", "value", a.value ?? 0, "number") +
           field("Coût investi (€)", "cost", a.cost, "number") +
           field(
             "Rendement annuel net estimé (%)",
@@ -703,8 +907,40 @@
             .join(" "),
       ),
     );
+    if (
+  typeof globalThis.mpOnboardingContinue === "function" &&
+  !inline
+) {
+  q("#v14close").textContent = "Retour";
+  q("#v14close").onclick = () => assets(type);
+}
     const f = q("#v14form");
-    f.classList.add("placement15");
+f.classList.add("placement15");
+f.elements.value.required = true;
+f.elements.value.min = "0";
+if (typeof globalThis.mpOnboardingContinue === "function") {
+  const consigne = document.createElement("p");
+
+  const valeur =
+    type === "Immobilier"
+      ? "la valorisation actuelle"
+      : type === "Liquidités"
+        ? "le solde actuel"
+        : "la valeur actuelle";
+
+  consigne.textContent =
+    `Renseignez au minimum le nom et ${valeur} (€). ` +
+    "Les autres informations pourront être renseignées ultérieurement.";
+
+  if (globalThis.mpOnboardingPhase === "rentAssets") {
+    consigne.textContent =
+      `Complétez les champs « ${type === "Immobilier" ? "Capital investi" : "Coût investi"} (€) », « Rendement annuel net estimé (%) » et « ${actualize ? "Nouvelle date de valorisation" : "Date de valorisation"} ». Les autres informations peuvent rester inchangées.`;
+  }
+
+  consigne.style.fontWeight = "bold";
+
+  f.before(consigne);
+}
     if (actualize) {
       f.querySelector("button[type=submit]").textContent =
         "Enregistrer l’actualisation";
@@ -759,10 +995,65 @@
     }
     f.elements.type.onchange = adapt;
     adapt();
+        const phase = globalThis.mpOnboardingPhase;
+
+    if (
+      phase === "npdtAssets" ||
+      phase === "rentAssets"
+    ) {
+      const fields = [
+        [
+          f.elements.name,
+          () => Boolean(f.elements.name.value.trim())
+        ],
+        [
+          f.elements.value,
+          () =>
+            valid(f.elements.value.valueAsNumber) &&
+            f.elements.value.valueAsNumber >= 0
+        ]
+      ];
+
+      if (phase === "rentAssets") {
+        fields.push(
+          [
+            f.elements.cost,
+            () =>
+              valid(f.elements.cost.valueAsNumber) &&
+              f.elements.cost.valueAsNumber >= 0
+          ],
+          [
+            f.elements.estimatedNetRate,
+            () =>
+              f.elements.value.valueAsNumber === 0 ||
+              (
+                valid(f.elements.estimatedNetRate.valueAsNumber) &&
+                f.elements.estimatedNetRate.valueAsNumber >= -100
+              )
+          ],
+          [
+            f.elements.updated,
+            () => date89(f.elements.updated.value)
+          ]
+        );
+      }
+
+      highlightTutorial(
+        f,
+        fields,
+        [
+          [
+            f,
+            () => fields.every(([, validate]) => validate())
+          ]
+        ]
+      );
+    }
     bind((v) => {
       if (actualize) v.type = a.type;
       if (
         !v.name.trim() ||
+v.value === "" ||
         [v.value, v.cost, v.quantity, v.buyPrice, v.marketPrice].some(
           (x) => x !== "" && (!valid(+x) || +x < 0),
         )
@@ -1078,12 +1369,20 @@
       "Sauvegarde et restauration",
       `<button id="json14">Exporter la sauvegarde JSON</button> <button id="csv14">Exporter les placements CSV</button><p>Restaurer une sauvegarde remplacera les données actuelles.</p><input id="import14" type="file" accept=".json,application/json">`,
     );
-    q("#json14").onclick = () =>
-      download(
-        "patrimoine-" + month() + ".json",
-        JSON.stringify(data, null, 2),
-        "application/json",
-      );
+    q("#json14").onclick = () => {
+  const pseudo =
+    (data.pseudo || "")
+      .trim()
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_") || "SansPseudo";
+
+  const date = new Date().toLocaleDateString("sv-SE");
+
+  download(
+    `MonPatrimoine_${pseudo}_${date}.json`,
+    JSON.stringify(data, null, 2),
+    "application/json",
+  );
+};
     q("#csv14").onclick = () => {
       const cell = (x) =>
         '"' +
@@ -1135,6 +1434,13 @@
     };
     nav.append(a);
   }
+  globalThis.mpOnboardingPortfolio = Object.freeze({
+  institutions,
+  inventory,
+  assets,
+  editAsset,
+  editReserve16,
+});
   add("Mes établissements", institutions);
   add("Actifs alternatifs", () => assets("Autres"));
   add("Sauvegarder / Restaurer", backup);

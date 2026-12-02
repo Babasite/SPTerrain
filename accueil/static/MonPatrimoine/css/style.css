@@ -2323,12 +2323,17 @@ aside nav {
   overflow-wrap: anywhere;
 }
 
-/* Simulateur : graphique ajusté à la fenêtre, sans saisie. */
+/* Simulateur : graphique et saisie de la rente souhaitée */
 #workspace16:has(.rent-projection) {
   width: min(1200px, 94vw);
-  overflow: hidden;
+  overflow: auto;
   max-height: 94vh;
   max-height: 94dvh;
+}
+
+.rent-projection > label {
+  max-width: 260px;
+  margin-bottom: 16px;
 }
 .rent-projection p {
   margin: 4px 0 8px;
@@ -2362,21 +2367,21 @@ aside nav {
   font-size: min(38px, 15cqi);
 }
 
-/* Remonter la pyramide sans modifier ses dimensions. */
+/* Positionnement de la pyramide patrimoniale */
 #strategyDialog .strategy-layout {
   margin-top: -38px;
+}
+
+/* Positionnement pendant le tutoriel */
+#strategyDialog:has(.tutorial-complete, .tutorial-incomplete)
+.strategy-layout {
+  margin-top: 16px;
 }
 
 #rentCards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-#strategyWanted {
-  width: 100%;
-  box-sizing: border-box;
-}
-#strategyDialog > label[for="strategyWanted"] {
-  margin-top: 8px;
-}
+
 /* Bloc Mon objectif */
 @media (min-width: 1051px) {
   #lifeObjective {
@@ -2512,4 +2517,67 @@ aside nav {
     .guide-animation {
         animation: none;
     }
+}
+/* =========================================
+   Mise en évidence pendant le tutoriel
+   ========================================= */
+
+/* Champs et blocs à compléter */
+.tutorial-incomplete {
+    --tutorial-color: #ffad32;
+    --tutorial-background: rgba(255, 173, 50, 0.08);
+}
+
+/* Champs et blocs correctement renseignés */
+.tutorial-complete {
+    --tutorial-color: var(--green);
+    --tutorial-background: rgba(66, 221, 160, 0.08);
+}
+
+/* Mise en évidence des champs de saisie */
+input.tutorial-incomplete,
+input.tutorial-complete,
+select.tutorial-incomplete,
+select.tutorial-complete {
+    border-color: var(--tutorial-color) !important;
+    background-color: var(--tutorial-background) !important;
+    box-shadow: 0 0 0 1px var(--tutorial-color);
+    transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+/* Mise en évidence des formulaires et blocs */
+form.tutorial-incomplete,
+form.tutorial-complete,
+.tutorial-block.tutorial-incomplete,
+.tutorial-block.tutorial-complete {
+    outline: 2px solid var(--tutorial-color);
+    outline-offset: -2px;
+    background-color: var(--tutorial-background);
+    border-radius: 10px;
+    padding: 12px;
+    transition: background-color 0.2s, outline-color 0.2s;
+}
+
+/* Respect des préférences d'accessibilité */
+@media (prefers-reduced-motion: reduce) {
+    .tutorial-incomplete,
+    .tutorial-complete {
+        transition: none;
+    }
+}
+/* Boutons de réinitialisation du dossier */
+button.danger-button {
+    background: #991b1b;
+    border: 1px solid #ef4444;
+    color: #ffffff;
+}
+
+button.danger-button:hover {
+    background: #b91c1c;
+    border-color: #f87171;
+}
+
+button.danger-button:focus-visible {
+    outline: 2px solid #f87171;
+    outline-offset: 3px;
 }

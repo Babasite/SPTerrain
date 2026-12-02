@@ -8,6 +8,15 @@ function validate(x){
  for(const k of ['income','tasks'])if(!x[k].every(record))throw Error('Liste invalide : '+k);
  if(x.rent!==undefined&&!record(x.rent))throw Error('Paramètres de rente invalides.');
  if (
+    x.pseudo !== undefined &&
+    (
+        typeof x.pseudo !== "string" ||
+        x.pseudo.length > 50
+    )
+) {
+    throw Error("Pseudo invalide.");
+}
+ if (
     x.debt !== undefined &&
     x.debt !== null &&
     (
