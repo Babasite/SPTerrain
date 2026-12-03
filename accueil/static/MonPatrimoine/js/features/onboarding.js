@@ -92,8 +92,19 @@
     };
   };
 
-  function showQuestion() {
+    function showQuestion() {
     const item = questions[currentStep];
+
+    const investmentCount = data.assets.filter(
+      (a) => a.type === item.type
+    ).length;
+
+    const investmentLabel =
+      investmentCount === 0
+        ? "Aucun investissement renseigné"
+        : investmentCount === 1
+          ? "Vous avez 1 investissement renseigné"
+          : `Vous avez ${investmentCount} investissements renseignés`;
 
     dialog.innerHTML = `
       <div class="v14head">
@@ -107,7 +118,14 @@
 
       <p>Catégorie ${currentStep + 1} sur ${questions.length}</p>
 
-      <h3>${item.question}</h3>
+            <div class="onboarding-question-row">
+        <h3>${item.question}</h3>
+
+        <span class="onboarding-investment-badge ${investmentCount > 0 ? "has-investments" : "no-investments"}">
+          ${investmentLabel}
+        </span>
+      </div>
+
       <p>${item.exemples}</p>
       <p><strong>${item.consigne}</strong></p>
 

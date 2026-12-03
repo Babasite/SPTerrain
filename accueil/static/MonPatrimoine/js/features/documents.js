@@ -88,8 +88,25 @@
 
       root.querySelector("#cancelReset").onclick = accueil;
 
-      root.querySelector("#saveBeforeReset").onclick = () => {
-        backup();
+            root.querySelector("#saveBeforeReset").onclick = () => {
+
+        const pseudo =
+          (data.pseudo || "")
+            .trim()
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+          || "SansPseudo";
+
+        const date =
+          new Date().toLocaleDateString("sv-SE");
+
+        download(
+          `MonPatrimoine_${pseudo}_${date}.json`,
+          new Blob(
+            [JSON.stringify(data, null, 2)],
+            { type: "application/json" }
+          )
+        );
+
       };
 
       root.querySelector("#confirmReset").onclick = () => {
@@ -121,33 +138,100 @@
 
       display(
         "Mon dossier personnalisé",
-        pseudo
-                  ? `<p>Pseudo actuel : <strong>${E(pseudo)}</strong></p>
-             <button id="editPseudo">Modifier mon pseudo</button>
-             <button id="startTutorial">Lancer le tutoriel</button>
-             ${!demoMode
-               ? `<button id="resetDossier" class="danger-button">
+              pseudo
+          ? `
+            <p class="dossier-active">
+              <span class="dossier-active-dot"></span>
+              Dossier actif : <strong>${E(pseudo)}</strong>
+            </p>
+
+            ${!demoMode
+  ? `
+    <button id="editPseudo">
+      Modifier mon pseudo
+    </button>
+  `
+  : ""}
+
+                        ${demoMode
+              ? `
+                <button id="createPseudo">
+                  Créer mon dossier
+                </button>
+              `
+              : `
+                <button id="startTutorial">
+                  Lancer le tutoriel
+                </button>
+              `}
+
+            ${!demoMode
+              ? `
+                <details class="dossier-options dossier-reset">
+
+                  <summary>Réinitialisation du dossier</summary>
+
+                  <p>
+                    Cette opération effacera les données
+                    enregistrées dans ce navigateur.
+                  </p>
+
+                  <button id="resetDossier"
+                    class="danger-button">
                     Réinitialiser mon dossier
-                  </button>`
-               : ""}` 
-        : `<p>Créez votre dossier personnalisé pour commencer
-             à organiser votre patrimoine.</p>
-             <button id="createPseudo">Créer mon dossier</button>`,
+                  </button>
+
+                </details>
+              `
+              : ""}
+          `
+          : `
+            <p>Aucun dossier personnalisé créé.</p>
+
+            <button id="createPseudo">
+              Créer mon dossier
+            </button>
+          `,  
       );
 
-      root.querySelector("#editPseudo, #createPseudo").onclick =
-        formulaire;
+            const pseudoButton =
+        root.querySelector("#editPseudo, #createPseudo");
+
+      if (pseudoButton) {
+        pseudoButton.onclick = () => {
+          if (demoMode) {
+            sessionStorage.setItem(
+              "mon-patrimoine-demo-mode", "0"
+            );
+
+            sessionStorage.setItem(
+              "mon-patrimoine-create-dossier", "1"
+            );
+
+            location.reload();
+            return;
+          }
+
+          formulaire();
+        };
+      }
 
       const tutorialButton = root.querySelector("#startTutorial");
 
       if (tutorialButton) {
         tutorialButton.onclick = startTutorial;
       }
-            const resetButton = root.querySelector("#resetDossier");
+                 const resetButton = root.querySelector("#resetDossier");
 
       if (resetButton) {
         resetButton.onclick = resetDossier;
       }
+
+      root.dispatchEvent(
+        new CustomEvent("mp:dossier-updated", {
+          bubbles: true
+        })
+      );
     }
 
     function formulaire() {

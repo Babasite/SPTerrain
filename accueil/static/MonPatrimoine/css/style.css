@@ -2581,3 +2581,223 @@ button.danger-button:focus-visible {
     outline: 2px solid #f87171;
     outline-offset: 3px;
 }
+/* ==================================================
+   MON DOSSIER - GESTION SIMPLIFIEE
+   ================================================== */
+
+#navigation14.unified17 {
+  width: min(1050px, 94vw);
+  max-height: 90vh;
+}
+
+.dossier-profile {
+  margin-bottom: 16px;
+  padding: 20px;
+}
+
+.dossier-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dossier-active-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.35);
+}
+
+/* Conteneur principal */
+
+.dossier-main {
+  padding: 0;
+  border: none;
+  overflow: visible;
+}
+
+.dossier-main > h3 {
+  display: none;
+}
+
+/* Deux cartes principales */
+
+.dossier-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dossier-action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #35465b;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.dossier-action-card h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.dossier-action-card p {
+  margin: 0 0 20px;
+  line-height: 1.6;
+  flex: 1;
+}
+
+.dossier-action-card button {
+  margin: 0;
+  min-height: 42px;
+}
+
+.dossier-action-card button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dossier-action-card small {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.dossier-action-card [hidden] {
+  display: none !important;
+}
+
+/* Options avancées */
+
+.dossier-options {
+  border: 1px solid #35465b;
+  border-radius: 12px;
+  margin-top: 16px;
+  padding: 14px 18px;
+}
+
+.dossier-options > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #b8c8dc;
+}
+
+.dossier-options > summary:hover {
+  color: #ffffff;
+}
+
+.dossier-options[open] > summary {
+  margin-bottom: 16px;
+}
+
+.dossier-advanced-content {
+  padding-top: 4px;
+}
+
+.dossier-advanced-content .unified17group {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.dossier-reset {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.dossier-reset > summary {
+  color: #f87171;
+}
+
+/* Adaptation aux smartphones */
+
+@media (max-width: 650px) {
+
+  .dossier-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dossier-action-card {
+    padding: 16px;
+  }
+
+  .dossier-action-card button {
+    width: 100%;
+  }
+
+  .dossier-profile {
+    padding: 16px;
+  }
+
+}
+/* Mise en avant de Mes établissements */
+#strategyDialog > #strategyInstitutionsButton {
+  grid-column: 1;
+  grid-row: 3;
+  justify-self: stretch;
+  align-self: start;
+  width: 100%;
+  min-height: 48px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+/* =========================================
+   Constitution du patrimoine - Compteur
+   ========================================= */
+
+.onboarding-question-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.onboarding-question-row h3 {
+    margin: 0;
+}
+
+.onboarding-investment-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid;
+}
+
+/* Investissements renseignés */
+
+.onboarding-investment-badge.has-investments {
+    color: #4adea8;
+    background: rgba(74, 222, 168, 0.08);
+    border-color: rgba(74, 222, 168, 0.35);
+}
+
+/* Aucun investissement renseigné */
+
+.onboarding-investment-badge.no-investments {
+    color: #94a3b8;
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.25);
+}
+
+/* Adaptation aux petits écrans */
+
+@media (max-width: 768px) {
+    .onboarding-question-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}

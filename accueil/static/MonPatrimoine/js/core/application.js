@@ -73,8 +73,12 @@ data.lifeObjective = {
   ...initial.lifeObjective,
   ...data.lifeObjective,
 };
-if (demoMode && !data.lifeObjective.birth) {
-  data.lifeObjective.birth = "1982-02-23";
+if (demoMode) {
+  data.pseudo = "Test";
+
+  if (!data.lifeObjective.birth) {
+    data.lifeObjective.birth = "1982-02-23";
+  }
 }
 // Rente souhaitée : 0 € par défaut.
 data.strategy ??= {};

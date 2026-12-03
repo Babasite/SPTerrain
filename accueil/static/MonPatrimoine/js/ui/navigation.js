@@ -95,8 +95,9 @@
     return b;
   }
 
-  function openGroup(title) {
+   function openGroup(title) {
     if (title === "Sauvegarder / Restaurer") {
+
       hub.replaceChildren();
       hub.classList.add("unified17");
 
@@ -104,8 +105,7 @@
       head.className = "v14head";
 
       const h = document.createElement("h2");
-      h.textContent =
-        title === "Sauvegarder / Restaurer" ? "Sauvegardes & Documents" : title;
+      h.textContent = "Mon dossier";
 
       const close = document.createElement("button");
       close.textContent = "Fermer";
@@ -114,24 +114,132 @@
       head.append(h, close);
       hub.append(head);
 
+      // Création d'une section avec son outil existant.
+      function createSection(key) {
+
+        const section = document.createElement("section");
+
+        section.className = "unified17section";
+        section.dataset.panel22 = key;
+
+        globalThis.mpWithSection(
+          section,
+          () => old.get(key).click()
+        );
+
+        return section;
+      }
+
+      // Bloc supérieur : dossier personnalisé.
+      const profile = createSection(
+        "Mon dossier personnalisé"
+      );
+
+      profile.classList.add("dossier-profile");
+
+      hub.append(profile);
+
+      // Bloc principal : exportation et actualisation.
+      const main = createSection(
+        "Sauvegarder / Restaurer"
+      );
+
+      main.classList.add("dossier-main");
+
+      hub.append(main);
+
+      // Options avancées, fermées par défaut.
+      const advanced = document.createElement("details");
+
+      advanced.className = "dossier-options dossier-advanced";
+
+      const summary = document.createElement("summary");
+
+      summary.textContent = "Options avancées";
+
+      advanced.append(summary);
+
+      const advancedContent = document.createElement("div");
+
+      advancedContent.className = "dossier-advanced-content";
+
+      advanced.append(advancedContent);
+
+      hub.append(advanced);
+
+      // Déplacer l'exportation CSV existante.
+      const csv = main.querySelector(".dossier-csv");
+
+      if (csv) {
+        advancedContent.append(csv);
+      }
+
+      // Conserver les autres outils existants.
       for (const [heading, keys] of groups[title]) {
+
         const group = document.createElement("div");
+
         group.className = "unified17group";
 
         for (const key of keys) {
-          const section = document.createElement("section");
-          section.className = "unified17section";
-          section.dataset.panel22 = key;
 
-          group.append(section);
+          if (
+            key === "Mon dossier personnalisé" ||
+            key === "Sauvegarder / Restaurer"
+          ) continue;
 
-          globalThis.mpWithSection(section, () => old.get(key).click());
+          group.append(createSection(key));
         }
 
-        hub.append(group);
+        if (group.children.length) {
+          advancedContent.append(group);
+        }
       }
 
+      // Synchroniser le pseudo et la réinitialisation.
+      function syncDossier() {
+
+        const pseudo = (data.pseudo || "").trim();
+
+        const exportButton = main.querySelector("#json14");
+
+        if (exportButton) {
+
+          exportButton.disabled = !pseudo;
+
+          exportButton.textContent = pseudo
+            ? `Exporter le dossier ${pseudo}`
+            : "Exporter mon dossier";
+        }
+
+        const hint = main.querySelector(".dossier-create-hint");
+
+        if (hint) {
+          hint.hidden = Boolean(pseudo);
+        }
+
+        // Retirer l'ancien bouton de réinitialisation
+        // avant de déplacer sa version actualisée.
+        advancedContent
+          .querySelector(".dossier-reset")
+          ?.remove();
+
+        const reset = profile.querySelector(".dossier-reset");
+
+        if (reset) {
+          advancedContent.append(reset);
+        }
+      }
+
+      profile.addEventListener(
+        "mp:dossier-updated",
+        syncDossier
+      );
+
+      syncDossier();
+
       hub.showModal();
+
       return;
     }
 
@@ -267,7 +375,20 @@
   // Calculer le résultat dès le chargement de la page.
   updateObjectiveAge();
 
-  for (const key of strategy.slice(1)) tools.append(button(key, sd));
+    // Accès privilégié aux établissements sous l'inflation.
+  const institutionsButton = button("Mes établissements", sd);
+
+  institutionsButton.id = "strategyInstitutionsButton";
+
+  sd.querySelector('label[for="strategyInflation"]')
+    .after(institutionsButton);
+
+  // Autres outils de la stratégie patrimoniale.
+  for (const key of strategy.slice(1)) {
+    if (key !== "Mes établissements") {
+      tools.append(button(key, sd));
+    }
+  }
 
   sd.querySelector(".strategy-layout").after(tools);
 
@@ -309,7 +430,7 @@ else if (icon) a.append(icon.cloneNode(true));
       document.createTextNode(
         " " +
           (label === "Sauvegarder / Restaurer"
-            ? "Sauvegardes & Documents"
+                        ? "Mon dossier"
             : label),
       ),
     );
@@ -343,8 +464,38 @@ else if (icon) a.append(icon.cloneNode(true));
   `;
 
   nav.append(guideLink);
+    // Message d'information en mode test.
+  if (demoMode) {
+    const subtitle = document.getElementById("dashboardSubtitle");
 
-      // Accueil après la sortie du mode test ou une réinitialisation.
+    if (subtitle) {
+      subtitle.innerHTML = `
+        <strong style="color: #fbbf24;">TEST :</strong>
+        Rendez-vous dans
+        <a href="#" id="testDossierLink"
+          style="color: #60a5fa; font-weight: 600; text-decoration: underline;">
+          Mon dossier
+        </a>
+        pour travailler sur votre propre patrimoine.
+      `;
+
+      document.getElementById("testDossierLink").onclick = (e) => {
+        e.preventDefault();
+        openGroup("Sauvegarder / Restaurer");
+      };
+    }
+  }
+
+        // Création directe d'un dossier après la sortie du mode test.
+  if (
+    !demoMode &&
+    sessionStorage.getItem("mon-patrimoine-create-dossier") === "1"
+  ) {
+    launch("Mon dossier personnalisé");
+    return;
+  }
+
+  // Accueil après la sortie du mode test ou une réinitialisation.
   if (
     !demoMode &&
     sessionStorage.getItem("mon-patrimoine-onboarding") === "1"
@@ -363,14 +514,15 @@ else if (icon) a.append(icon.cloneNode(true));
 
       <p>Bienvenue dans Mon Patrimoine.</p>
 
-      ${
+           ${
         hasDossier
           ? `<p>Votre dossier personnalisé est déjà enregistré
              dans ce navigateur.</p>
              <p>Vous pouvez reprendre votre dossier
-             ou restaurer une sauvegarde existante.</p>`
+             ou importer un dossier précédemment exporté.</p>`
           : `<p>Vous pouvez créer votre dossier personnalisé
-             ou restaurer une sauvegarde existante.</p>`
+             ou importer un dossier existant pour poursuivre
+             votre suivi patrimonial.</p>`
       }
 
       <div class="navigation14grid">
@@ -379,7 +531,7 @@ else if (icon) a.append(icon.cloneNode(true));
         </button>
 
         <button id="restoreDossier">
-          ${hasDossier ? "Restaurer une sauvegarde" : "J'ai déjà un dossier"}
+                  Actualiser un dossier 
         </button>
       </div>
     `;

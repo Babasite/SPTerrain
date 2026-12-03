@@ -77,9 +77,208 @@
       : "";
   }
   function institutions() {
-    show(
+       show(
       "Mes établissements",
-      `<button id="add14">+ Ajouter un établissement</button><div class="v14grid">${s.institutions.map((x) => `<article><h3>${esc(x.name)} ${x.archived ? "(archivé)" : ""}</h3><p>${esc(x.category || "")}</p>${(x.links || []).map((l) => link(l.url, l.label)).join(" ")}<p>${data.assets.filter((a) => a.institution === x.id).length} placement(s)</p><button data-edit="${x.id}">Modifier</button> <button data-archive="${x.id}">${x.archived ? "Réactiver" : "Archiver"}</button> <button data-delete="${x.id}">Supprimer</button></article>`).join("")}</div>`,
+      `
+        <button id="add14">+ Ajouter un établissement</button>
+
+        <div class="v14grid">
+          ${s.institutions.map((x) => {
+            const placements = data.assets.filter(
+              (a) => a.institution === x.id
+            );
+
+            const total = placements.reduce(
+              (sum, a) => sum + (valid(a.value) ? a.value : 0),
+              0
+            );
+
+            const enveloppes = new Set(
+              placements
+                .map((a) => (a.account || "").trim())
+                .filter(Boolean)
+            );
+
+            const incomplet = placements.some(
+              (a) => !valid(a.value)
+            );
+                        // Capital investi par établissement.
+            const capitalIncomplet = placements.some(
+              (a) => !valid(a.cost)
+            );
+
+            const capitalInvesti = capitalIncomplet
+              ? null
+              : placements.reduce(
+                  (sum, a) => sum + a.cost,
+                  0
+                );
+
+            // Gain ou perte latente globale.
+            const gainTotal =
+              capitalIncomplet || incomplet
+                ? null
+                : total - capitalInvesti;
+
+            // Affichage des gains et pertes.
+            const afficherGain = (gain, capital = null) => {
+              if (!valid(gain)) return "—";
+
+              const montant = Math.round(gain * 100) / 100;
+
+              const couleur =
+                montant > 0
+                  ? "#4ade80"
+                  : montant < 0
+                    ? "#ff7777"
+                    : "inherit";
+
+              const signe = montant > 0 ? "+" : "";
+
+              const pourcentage =
+                valid(capital) && capital > 0
+                  ? ` (${gain > 0 ? "+" : ""}${(
+                      (gain / capital) * 100
+                    ).toLocaleString("fr-FR", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })} %)`
+                  : "";
+
+              return `<span style="color:${couleur};">
+                ${signe}${money8(montant)}${pourcentage}
+              </span>`;
+            };
+
+            return `
+              <article>
+
+                <div style="
+                  display:flex;
+                  justify-content:space-between;
+                  align-items:center;
+                  flex-wrap:wrap;
+                  gap:12px;
+                ">
+                  <h3>
+                    ${esc(x.name)}
+                    ${x.archived ? "(archivé)" : ""}
+                  </h3>
+
+                                   <div style="text-align:right;">
+                    <strong style="
+                      font-size:1.5rem;
+                      color:#4ade80;
+                    ">
+                      ${money8(total)}
+                    </strong>
+
+                    <div style="margin-top:6px;">
+                      Investi :
+                      <strong>
+                        ${capitalIncomplet
+                          ? "Incomplet"
+                          : money8(capitalInvesti)}
+                      </strong>
+                    </div>
+
+                    <div style="margin-top:4px;">
+                      ${afficherGain(gainTotal, capitalInvesti)}
+                    </div>
+                  </div>
+                </div>
+
+                <p>${esc(x.category || "")}</p>
+
+                <p>
+                  ${placements.length} placement(s)
+                  · ${enveloppes.size} enveloppe(s) fiscale(s)
+                </p>
+
+                ${placements.length ? `
+                  <table>
+                    <thead>
+                                           <tr>
+                        <th>Placement</th>
+                        <th>Enveloppe</th>
+                        <th>Capital investi</th>
+                        <th>Valorisation</th>
+                        <th>Gain / perte</th>
+                      </tr>
+                    </thead>
+
+                                       <tbody>
+                      ${placements.map((a) => `
+                        <tr>
+                          <td>${esc(a.name)}</td>
+                          <td>${esc(a.account || "—")}</td>
+                          <td>
+                            ${valid(a.cost) ? money8(a.cost) : "Non renseigné"}
+                          </td>
+                          <td>${money8(a.value)}</td>
+                          <td>
+                            ${afficherGain(
+                              valid(a.cost) && valid(a.value)
+                                ? a.value - a.cost
+                                : null
+                            )}
+                          </td>
+                        </tr>
+                      `).join("")}
+
+                      <tr>
+                        <td><strong>Total</strong></td>
+                        <td></td>
+                        <td>
+                          <strong>
+                            ${capitalIncomplet
+                              ? "Incomplet"
+                              : money8(capitalInvesti)}
+                          </strong>
+                        </td>
+                        <td>
+                          <strong>${money8(total)}</strong>
+                        </td>
+                        <td>
+                          <strong>${afficherGain(gainTotal)}</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                ` : `
+                  <p>Aucun placement associé.</p>
+                `}
+
+                ${incomplet ? `
+                  <p>
+                    Total partiel : certaines valorisations
+                    ne sont pas renseignées.
+                  </p>
+                ` : ""}
+
+                <p>
+                  ${(x.links || [])
+                    .map((l) => link(l.url, l.label))
+                    .join(" ")}
+                </p>
+
+                <button data-edit="${x.id}">
+                  Modifier
+                </button>
+
+                <button data-archive="${x.id}">
+                  ${x.archived ? "Réactiver" : "Archiver"}
+                </button>
+
+                <button data-delete="${x.id}">
+                  Supprimer
+                </button>
+
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `,
     );
     q("#add14").onclick = () => editInstitution();
     dialog
@@ -705,14 +904,293 @@ if (typeof globalThis.mpOnboardingContinue === "function") {
       new Date(d).toISOString().slice(0, 10) === d
     );
   }
-  function history89(i, type) {
+    function confirmValuationDate89(d) {
+    if (!d) return true;
+
+    if (!date89(d)) {
+      alert("Date de valorisation invalide.");
+      return false;
+    }
+
+    if (d > today89()) {
+      alert(
+        "La date de valorisation ne peut pas être future."
+      );
+      return false;
+    }
+
+    const limit = new Date();
+    limit.setFullYear(limit.getFullYear() - 50);
+
+    if (new Date(d) < limit) {
+      return confirm(
+        "La date de valorisation (" +
+        d.split("-").reverse().join("/") +
+        ") remonte à plus de 50 ans.\n\n" +
+        "Confirmez-vous cette date ?"
+      );
+    }
+
+    return true;
+  }
+    function history89(i, type) {
     const a = data.assets[i];
-    const rows = [...(a.snapshots89 || []), snapshot89(a)].reverse();
+
+    const rows = [
+      ...(a.snapshots89 || []).map((r, index) => ({
+        r,
+        index,
+        current: false,
+      })),
+      {
+        r: snapshot89(a),
+        index: -1,
+        current: true,
+      },
+    ].sort((x, y) =>
+      (y.r.updated || "").localeCompare(x.r.updated || "")
+    );
+
     show(
       "Historique — " + esc(a.name),
-      `<button id="back89">Retour</button><p>Situations enregistrées ; les revenus mensuels restent dans leur suivi dédié.</p><table><thead><tr><th>Date</th><th>Capital investi</th><th>Valorisation</th><th>Quantité</th><th>Cours</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.updated || "Non datée")}</td><td>${money8(r.cost)}</td><td>${money8(r.value)}</td><td>${esc(r.quantity ?? "—")}</td><td>${money8(r.marketPrice)}</td></tr>`).join("")}</tbody></table>`,
+      `
+        <button id="back89">Retour</button>
+
+        <p>
+          Situations enregistrées ; les revenus mensuels
+          restent dans leur suivi dédié.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Capital investi</th>
+              <th>Valorisation</th>
+              <th>Quantité</th>
+              <th>Cours</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${rows.map(({ r, index, current }) => `
+              <tr>
+                <td>
+                  ${esc(r.updated || "Non datée")}
+                  ${current ? "<small> · Actuelle</small>" : ""}
+                </td>
+
+                <td>${money8(r.cost)}</td>
+                <td>${money8(r.value)}</td>
+                <td>${esc(r.quantity ?? "—")}</td>
+                <td>${money8(r.marketPrice)}</td>
+
+                <td>
+                  <button data-edit-history89="${index}">
+                    Modifier
+                  </button>
+
+                  ${current ? "" : `
+                    <button data-delete-history89="${index}">
+                      Supprimer
+                    </button>
+                  `}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `,
     );
+
     q("#back89").onclick = () => assets(type);
+
+    dialog.querySelectorAll("[data-edit-history89]")
+      .forEach((b) => {
+        b.onclick = () => {
+          editHistory89(i, type, +b.dataset.editHistory89);
+        };
+      });
+
+    dialog.querySelectorAll("[data-delete-history89]")
+      .forEach((b) => {
+        b.onclick = () => {
+          const index = +b.dataset.deleteHistory89;
+          const row = a.snapshots89[index];
+
+          if (!row) return;
+
+          if (!confirm(
+            "Supprimer définitivement la valorisation du " +
+            (row.updated || "placement non daté") +
+            " ?"
+          )) return;
+
+          a.snapshots89.splice(index, 1);
+
+          persist();
+          history89(i, type);
+        };
+      });
+  }
+
+  function editHistory89(i, type, index) {
+    const a = data.assets[i];
+    const current = index === -1;
+    const r = current ? a : a.snapshots89[index];
+
+    if (!r) return;
+
+    show(
+      "Modifier une valorisation — " + esc(a.name),
+      `
+        <button id="backHistory89">Retour</button>
+
+        <p>
+          Cette correction remplace la situation sélectionnée.
+          Elle ne crée pas de nouvelle valorisation.
+        </p>
+
+        <form id="historyForm89" class="placement15">
+
+          <label>
+            Date de valorisation
+            <input name="updated" type="date"
+              value="${esc(r.updated || "")}" required>
+          </label>
+
+          <label>
+            Valorisation (€)
+            <input name="value" type="number"
+              min="0" step="any"
+              value="${esc(r.value ?? "")}" required>
+          </label>
+
+          <label>
+            Capital investi (€)
+            <input name="cost" type="number"
+              min="0" step="any"
+              value="${esc(r.cost ?? "")}">
+          </label>
+
+          ${r.type === "Liquidités" ? "" : `
+            <label>
+              Quantité
+              <input name="quantity" type="number"
+                min="0" step="any"
+                value="${esc(r.quantity ?? "")}">
+            </label>
+
+            <label>
+              Cours (€)
+              <input name="marketPrice" type="number"
+                min="0" step="any"
+                value="${esc(r.marketPrice ?? "")}">
+            </label>
+          `}
+
+          <button type="submit">
+            Enregistrer la correction
+          </button>
+
+        </form>
+      `,
+    );
+
+    q("#backHistory89").onclick = () => history89(i, type);
+
+    q("#historyForm89").onsubmit = (e) => {
+      e.preventDefault();
+
+      const v = Object.fromEntries(new FormData(e.target));
+
+      if (!date89(v.updated)) {
+        return alert("Date de valorisation invalide.");
+      }
+
+      const otherDates = (a.snapshots89 || [])
+        .filter((_, j) => j !== index)
+        .map((row) => row.updated)
+        .filter(date89);
+
+      if (!current && date89(a.updated)) {
+        otherDates.push(a.updated);
+      }
+
+      if (otherDates.includes(v.updated)) {
+        return alert(
+          "Une valorisation existe déjà à cette date."
+        );
+      }
+
+      if (
+        current &&
+        otherDates.some((d) => d >= v.updated)
+      ) {
+        return alert(
+          "La valorisation actuelle doit rester postérieure à l’historique."
+        );
+      }
+
+      if (
+        !current &&
+        date89(a.updated) &&
+        v.updated >= a.updated
+      ) {
+        return alert(
+          "La date historique doit précéder la valorisation actuelle."
+        );
+      }
+
+      const keys = [
+        "value",
+        "cost",
+        "quantity",
+        "marketPrice",
+      ];
+
+      if (
+        v.value === "" ||
+        keys.some((k) =>
+          k in v &&
+          v[k] !== "" &&
+          (!valid(+v[k]) || +v[k] < 0)
+        )
+      ) {
+        return alert("Vérifier les valeurs saisies.");
+      }
+
+      if (!confirmValuationDate89(v.updated)) return;
+
+      const corrected = {
+        ...r,
+        updated: v.updated,
+      };
+
+      keys.forEach((k) => {
+        if (k in v) corrected[k] = n(v[k]);
+      });
+
+      if (
+        corrected.type !== "Liquidités" &&
+        valid(corrected.quantity) &&
+        valid(corrected.marketPrice)
+      ) {
+        corrected.value = Math.round(
+          corrected.quantity * corrected.marketPrice * 100
+        ) / 100;
+      }
+
+      if (current) {
+        data.assets[i] = corrected;
+      } else {
+        a.snapshots89[index] = corrected;
+      }
+
+      persist();
+      history89(i, type);
+    };
   }
   function bind89(type) {
     dialog
@@ -1093,7 +1571,8 @@ v.value === "" ||
         obj.quantity !== null
       )
         obj.value = Math.round(obj.marketPrice * obj.quantity * 100) / 100;
-      if (i >= 0) {
+           if (!confirmValuationDate89(v.updated)) return;
+        if (i >= 0) {
         const dates = (a.snapshots89 || [])
           .map((r) => r.updated)
           .filter(date89);
@@ -1365,10 +1844,79 @@ v.value === "" ||
         e.preventDefault();
         fn(Object.fromEntries(new FormData(e.target)));
       });
+        const dossierPseudo = (data.pseudo || "").trim();
+
     show(
-      "Sauvegarde et restauration",
-      `<button id="json14">Exporter la sauvegarde JSON</button> <button id="csv14">Exporter les placements CSV</button><p>Restaurer une sauvegarde remplacera les données actuelles.</p><input id="import14" type="file" accept=".json,application/json">`,
+      "Gestion de mon dossier",
+      `
+      <div class="dossier-actions">
+
+        <section class="dossier-action-card">
+
+          <h3>Exporter mon dossier</h3>
+
+          <p>
+            Conservez vos données et votre historique
+            pour poursuivre votre suivi patrimonial.
+          </p>
+
+          <button id="json14"
+            ${dossierPseudo ? "" : "disabled"}>
+            ${dossierPseudo
+              ? `Exporter le dossier ${esc(dossierPseudo)}`
+              : "Exporter mon dossier"}
+          </button>
+
+                    <small class="dossier-create-hint"
+            ${dossierPseudo ? "hidden" : ""}>
+            Créez ou importez d'abord votre dossier.
+          </small>
+
+          <small>
+            Le fichier exporté n'est pas protégé
+            par un mot de passe.
+          </small>
+
+        </section>
+
+        <section class="dossier-action-card">
+
+          <h3>Actualiser un dossier</h3>
+
+          <p>
+            Importez un dossier précédemment exporté
+            pour retrouver vos données et continuer
+            à travailler dessus.
+          </p>
+
+          <button id="chooseDossier14" type="button">
+            Importer un dossier
+          </button>
+
+          <input id="import14"
+            type="file"
+            accept=".json,application/json"
+            hidden>
+
+        </section>
+
+      </div>
+
+      <details class="dossier-options dossier-csv">
+
+        <summary>Exportation CSV</summary>
+
+        <button id="csv14">
+          Exporter les placements CSV
+        </button>
+
+      </details>
+      `,
     );
+
+    q("#chooseDossier14").onclick = () => {
+      q("#import14").click();
+    };
     q("#json14").onclick = () => {
   const pseudo =
     (data.pseudo || "")
@@ -1402,23 +1950,44 @@ v.value === "" ||
         "text/csv",
       );
     };
-    q("#import14").onchange = async (e) => {
+        q("#import14").onchange = async (e) => {
+      const file = e.target.files[0];
+
+      if (!file) return;
+
       try {
-        const x = JSON.parse(await e.target.files[0].text());
+        const x = JSON.parse(await file.text());
+
         mpBackup23.validate(x);
-        if (
-          !confirm(
-            "Remplacer toutes les données ? Conserver auparavant une sauvegarde de vos données actuelles.",
-          )
-        )
-          return;
+
+        const importedPseudo =
+          (x.pseudo || "").trim() || "Sans pseudo";
+
+        const currentPseudo =
+          (data.pseudo || "").trim();
+
+        const message = currentPseudo
+          ? `Actualiser le dossier « ${importedPseudo} » ?\n\n` +
+            `Les données actuellement ouvertes seront remplacées ` +
+            `par celles du fichier importé.\n\n` +
+            `Pensez à exporter votre dossier actuel si vous ` +
+            `souhaitez conserver ses dernières modifications.`
+          : `Importer le dossier « ${importedPseudo} » ` +
+            `pour poursuivre votre suivi patrimonial ?`;
+
+        if (!confirm(message)) return;
+
         mpBackup23.restore(localStorage, key, x);
+
         location.reload();
+
       } catch (err) {
         alert(
-          "Restauration impossible : " +
-            (err.message || "fichier inaccessible"),
+          "Importation impossible : " +
+          (err.message || "fichier inaccessible")
         );
+      } finally {
+        e.target.value = "";
       }
     };
   }

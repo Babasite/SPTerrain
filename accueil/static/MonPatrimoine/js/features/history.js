@@ -368,7 +368,7 @@ if (months > 0 && Number.isFinite(objectiveNet)) {
     ];
     const kpis = [
       ["Patrimoine net", totals.net, "Actifs − dettes", icons[0]],
-      ["Liquidités", totals.cash, "Épargne totale", icons[2]],
+      ["Matelas de sécurité", totals.cash, "Solde actuel", icons[2]],
       [
         "Plus-value latente",
         totals.gain,
